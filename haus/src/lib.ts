@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+/** Versão de demonstração: o servidor roda dentro do navegador, com dados de exemplo. */
+declare const __DEMO__: boolean
+export const DEMO = __DEMO__
+const demoServer = __DEMO__ ? import('../demo/adapter.ts') : null
+/** Endereço de uma foto ou nota enviada. */
+export const fileUrl = (name: string) => (DEMO && (globalThis as any).__hausFiles?.get(name)) || `/uploads/${name}`
+/** Endereço completo de uma página do sistema, para copiar ou colocar em QR Code. */
+export const appUrl = (path: string) => (DEMO ? `${location.href.split('#')[0]}#${path}` : location.origin + path)
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   let res: Response
   try {
-    res = await fetch('/api' + path, {
+    res = await (demoServer ? (await demoServer).request : (p: string, i: RequestInit) => fetch('/api' + p, i))(path, {
       method: opts.method || (opts.body !== undefined ? 'POST' : 'GET'),
       headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -103,7 +112,7 @@ export const num = (v: string | number) => { const n = typeof v === 'number' ? v
 export const STATUS: Record<string, { label: string; cls: string }> = {
   aguardando: { label: 'Aguardando', cls: 'bg-warn-soft text-warn' },
   em_andamento: { label: 'Em andamento', cls: 'bg-info-soft text-info' },
-  pronto: { label: 'Pronto', cls: 'bg-accent-soft text-accent' },
+  pronto: { label: 'Pronto', cls: 'bg-ok-soft text-ok' },
   entregue: { label: 'Entregue', cls: 'bg-sunken text-ink-2' },
   cancelado: { label: 'Cancelado', cls: 'bg-danger-soft text-danger' },
   agendado: { label: 'Agendado', cls: 'bg-warn-soft text-warn' },

@@ -13,7 +13,7 @@ export default function Services() {
   const [edit, setEdit] = useState<any>(null)
   return (
     <Page title="Serviços" sub="Preços por porte, tempo previsto e consumo de produtos de cada serviço."
-      actions={canEdit && <Btn kind="primary" onClick={() => setEdit({ ...blank })}><Plus size={18} /><span className="hidden sm:inline">Novo serviço</span></Btn>}>
+      actions={canEdit && <Btn kind="primary" onClick={() => setEdit({ ...blank })}><Plus size={18} /><span className="max-sm:sr-only">Novo serviço</span></Btn>}>
       {list.loading ? <Spinner /> : list.error ? <ErrorBox msg={list.error} retry={list.reload} /> : !list.data?.length ? <Empty title="Nenhum serviço cadastrado" /> : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[640px]">
@@ -60,16 +60,16 @@ function ServiceSheet({ value, onClose, onSaved }: { value: any; onClose: () => 
         <Btn kind="primary" className="flex-1" busy={act.busy} disabled={!s.name.trim()} onClick={save}>Salvar</Btn>
       </>}>
       <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="form">
           <Field label="Nome"><Input value={s.name} onChange={e => set('name', e.target.value)} /></Field>
           <Field label="Categoria"><Input value={s.category || ''} onChange={e => set('category', e.target.value)} placeholder="Ex.: Lavagem, Pintura, Interior" /></Field>
-          <Field label="Descrição para o cliente (opcional)" className="sm:col-span-2"><Input value={s.description || ''} onChange={e => set('description', e.target.value)} /></Field>
-          <Field label="Tempo previsto (porte P)" hint="Portes M e G aumentam o tempo pelo fator definido em Ajustes."><NumInput suffix="min" value={s.duration_min} onChange={n => set('duration_min', n ?? 0)} /></Field>
+          <Field label="Descrição (opcional)" hint="Aparece para o cliente no agendamento."><Input value={s.description || ''} onChange={e => set('description', e.target.value)} /></Field>
+          <Field label="Tempo no porte P" hint="Portes M e G aumentam o tempo pelo fator definido em Ajustes."><NumInput suffix="min" value={s.duration_min} onChange={n => set('duration_min', n ?? 0)} /></Field>
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Valores por porte</h3>
-            <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-ink" checked={Boolean(s.price_on_request)} onChange={e => set('price_on_request', e.target.checked ? 1 : 0)} /> Sob consulta</label></div>
-          <div className="grid grid-cols-3 gap-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-accent" checked={Boolean(s.price_on_request)} onChange={e => set('price_on_request', e.target.checked ? 1 : 0)} /> Sob consulta</label></div>
+          <div className="form">
             <Field label="P - Hatch / Sedan"><NumInput prefix="R$" value={s.price_p} onChange={n => set('price_p', n ?? 0)} /></Field>
             <Field label="M - SUV"><NumInput prefix="R$" value={s.price_m} onChange={n => set('price_m', n)} placeholder="igual ao P" /></Field>
             <Field label="G - Pickup / Van"><NumInput prefix="R$" value={s.price_g} onChange={n => set('price_g', n)} placeholder="igual ao M" /></Field>

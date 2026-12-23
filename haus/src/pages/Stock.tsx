@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ExternalLink, FileUp, Loader2, Package, Plus, Search, Trash2 } from 'lucide-react'
-import { api, costFmt, dateBr, fileToDataUrl, money, qtyFmt, today, useLoad } from '../lib'
+import { api, costFmt, dateBr, fileToDataUrl, money, qtyFmt, today, useLoad, fileUrl } from '../lib'
 import { useSession } from '../main'
 import { Badge, Btn, Empty, ErrorBox, Field, Input, NumInput, Page, Sheet, Spinner, Stat, Tabs, cx, useAction, useToast } from '../ui'
 
@@ -42,8 +42,8 @@ export default function Stock() {
     <Page title="Estoque" sub="Estoque, custo e consumo de cada produto."
       actions={canEdit && <>
         <input ref={fileRef} type="file" hidden accept=".xml,application/pdf,image/*" onChange={onFile} />
-        <Btn onClick={manual}><Plus size={18} /><span className="hidden sm:inline">Compra manual</span></Btn>
-        <Btn kind="primary" busy={reading} onClick={() => fileRef.current?.click()}><FileUp size={18} /><span className="hidden sm:inline">Enviar nota</span></Btn>
+        <Btn onClick={manual}><Plus size={18} /><span className="max-sm:sr-only">Compra manual</span></Btn>
+        <Btn kind="primary" busy={reading} onClick={() => fileRef.current?.click()}><FileUp size={18} /><span className="max-sm:sr-only">Enviar nota</span></Btn>
       </>}>
       {reading && <div className="mb-4 flex items-center gap-3 rounded-xl bg-info-soft p-4 text-sm text-info"><Loader2 size={18} className="animate-spin" /> Lendo a nota. Fotos e PDFs levam alguns segundos.</div>}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -87,7 +87,7 @@ export default function Stock() {
                   <div className="text-xs text-ink-3">{dateBr(p.date, { day: '2-digit', month: '2-digit', year: 'numeric' })} - {p.items_count} item(ns){p.invoice_number ? ` - nota ${p.invoice_number}` : ''}</div>
                 </div>
                 <div className="font-medium tabular-nums">{money(p.total)}</div>
-                {p.file_path && <a className="btn btn-sm w-9 px-0" href={`/uploads/${p.file_path}`} target="_blank" rel="noreferrer" aria-label="Ver nota"><ExternalLink size={16} /></a>}
+                {p.file_path && <a className="btn btn-sm w-9 px-0" href={fileUrl(p.file_path)} target="_blank" rel="noreferrer" aria-label="Ver nota"><ExternalLink size={16} /></a>}
                 {session.can('admin') && <button className="btn btn-sm w-9 px-0" aria-label="Excluir compra" onClick={() => confirm('Excluir esta compra e estornar o estoque?') && act.run(async () => { await api(`/purchases/${p.id}`, { method: 'DELETE' }); reloadAll() }, 'Compra excluida')}><Trash2 size={16} /></button>}
               </div>
             ))}
@@ -104,13 +104,13 @@ export default function Stock() {
 }
 
 const ProductFields = ({ p, set }: { p: any; set: (p: any) => void }) => (
-  <div className="space-y-4">
+  <div className="form">
     <Field label="Nome"><Input value={p.name} onChange={e => set({ ...p, name: e.target.value })} /></Field>
-    <div className="grid grid-cols-2 gap-3">
+    <div className="contents">
       <Field label="Marca (opcional)"><Input value={p.brand || ''} onChange={e => set({ ...p, brand: e.target.value })} /></Field>
-      <Field label="Unidade de controle"><select className="input" value={p.unit} onChange={e => set({ ...p, unit: e.target.value })}><option value="ml">Mililitros (liquidos)</option><option value="g">Gramas (pastas e pos)</option><option value="un">Unidades</option></select></Field>
+      <Field label="Unidade"><select className="input" value={p.unit} onChange={e => set({ ...p, unit: e.target.value })}><option value="ml">Mililitros (liquidos)</option><option value="g">Gramas (pastas e pos)</option><option value="un">Unidades</option></select></Field>
     </div>
-    <Field label="Avisar quando o estoque chegar a" hint="Deixe zero para não avisar."><NumInput suffix={p.unit} value={p.min_stock} onChange={n => set({ ...p, min_stock: n ?? 0 })} /></Field>
+    <Field label="Avisar com estoque em" hint="Deixe zero para não avisar."><NumInput suffix={p.unit} value={p.min_stock} onChange={n => set({ ...p, min_stock: n ?? 0 })} /></Field>
   </div>
 )
 
@@ -156,7 +156,7 @@ function ProductSheet({ id, onClose, onChanged }: { id: number; onClose: () => v
                 {p.moves.map((m: any) => (
                   <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                     <span><span className="font-medium">{TYPE[m.type] || m.type}</span>{m.ref_type === 'os' && ` - OS ${m.ref_id}`}{m.note ? <span className="text-ink-3"> - {m.note}</span> : null}<span className="block text-xs text-ink-3">{dateBr(m.created_at.replace(' ', 'T') + 'Z', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></span>
-                    <span className={cx('font-medium tabular-nums', m.qty < 0 ? 'text-ink-2' : 'text-accent')}>{m.qty > 0 ? '+' : ''}{qtyFmt(m.qty, p.unit)}</span>
+                    <span className={cx('font-medium tabular-nums', m.qty < 0 ? 'text-ink-2' : 'text-ok')}>{m.qty > 0 ? '+' : ''}{qtyFmt(m.qty, p.unit)}</span>
                   </div>
                 ))}
               </div>
@@ -193,7 +193,7 @@ function ProductSheet({ id, onClose, onChanged }: { id: number; onClose: () => v
       {tab === 'editar' && edit && (
         <div className="space-y-4">
           <ProductFields p={edit} set={setEdit} />
-          <Field label="Termo para comparar preços" hint="Como você buscaria este produto em uma loja online."><Input value={edit.search_term || ''} onChange={e => setEdit({ ...edit, search_term: e.target.value })} placeholder={[p.name, p.brand].filter(Boolean).join(' ')} /></Field>
+          <div className="form"><Field label="Termo de busca" hint="Como você buscaria este produto em uma loja online, para comparar preços."><Input value={edit.search_term || ''} onChange={e => setEdit({ ...edit, search_term: e.target.value })} placeholder={[p.name, p.brand].filter(Boolean).join(' ')} /></Field></div>
           <div className="flex justify-between gap-2">
             <Btn kind="primary" busy={act.busy} onClick={() => act.run(async () => { await api(`/products/${id}`, { method: 'PUT', body: edit }); reload(); onChanged(); setTab('resumo') }, 'Produto salvo')}>Salvar</Btn>
             <Btn kind="danger" onClick={() => confirm('Arquivar este produto?') && act.run(async () => { await api(`/products/${id}`, { method: 'DELETE' }); onChanged(); onClose() })}><Trash2 size={16} /> Arquivar</Btn>
@@ -216,7 +216,7 @@ function PurchaseSheet({ draft, products, onClose, onSaved }: { draft: Draft; pr
       footer={<Btn kind="primary" size="lg" className="flex-1" busy={act.busy} disabled={!d.items.some(i => i.total > 0)} onClick={save}>Confirmar entrada - {money(d.total || sum)}</Btn>}>
       <div className="space-y-5">
         {draft.source !== 'manual' && <div className="rounded-xl bg-info-soft p-3.5 text-sm text-info">{draft.source === 'xml' ? 'Itens lidos do XML da nota.' : 'Itens lidos pela IA.'} Confira o produto, a embalagem e o valor de cada linha antes de confirmar.</div>}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="form">
           <Field label="Fornecedor"><Input value={d.supplier} onChange={e => setD({ ...d, supplier: e.target.value })} /></Field>
           <Field label="Data"><Input type="date" value={d.date} onChange={e => setD({ ...d, date: e.target.value })} /></Field>
           <Field label="Número da nota"><Input value={d.invoice_number} onChange={e => setD({ ...d, invoice_number: e.target.value })} /></Field>
@@ -225,8 +225,8 @@ function PurchaseSheet({ draft, products, onClose, onSaved }: { draft: Draft; pr
           {d.items.map((it, i) => {
             const base = (it.quantity || 0) * (it.pack_size || 0)
             return (
-              <div key={i} className="card space-y-3 p-3.5">
-                <div className="flex gap-2">
+              <div key={i} className="form">
+                <div className="flex gap-2 p-3">
                   <Input placeholder="Descrição do item" value={it.description} onChange={e => line(i, { description: e.target.value })} />
                   <button className="btn w-11 shrink-0 px-0" aria-label="Remover linha" onClick={() => setD(x => ({ ...x, items: x.items.filter((_, j) => j !== i) }))}><Trash2 size={16} /></button>
                 </div>
@@ -236,13 +236,13 @@ function PurchaseSheet({ draft, products, onClose, onSaved }: { draft: Draft; pr
                     {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </Field>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="contents">
                   <Field label="Embalagens"><NumInput value={it.quantity} onChange={n => line(i, { quantity: n ?? 0 })} /></Field>
-                  <Field label="Conteúdo de cada"><NumInput value={it.pack_size} onChange={n => line(i, { pack_size: n ?? 0 })} suffix={it.unit} /></Field>
+                  <Field label="Conteúdo de cada uma"><NumInput value={it.pack_size} onChange={n => line(i, { pack_size: n ?? 0 })} suffix={it.unit} /></Field>
                   <Field label="Unidade"><select className="input" value={it.unit} disabled={Boolean(it.product_id)} onChange={e => line(i, { unit: e.target.value })}><option value="ml">ml</option><option value="g">g</option><option value="un">un</option></select></Field>
                   <Field label="Valor da linha"><NumInput prefix="R$" value={it.total} onChange={n => line(i, { total: n ?? 0 })} /></Field>
                 </div>
-                {base > 0 && it.total > 0 && <div className="text-xs text-ink-3">Entrada de {qtyFmt(base, it.unit)} a {costFmt(it.total / base, it.unit)}</div>}
+                {base > 0 && it.total > 0 && <div className="px-4 py-2.5 text-xs text-ink-3">Entrada de {qtyFmt(base, it.unit)} a {costFmt(it.total / base, it.unit)}</div>}
               </div>
             )
           })}

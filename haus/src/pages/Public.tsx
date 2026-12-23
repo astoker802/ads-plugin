@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Check, Printer } from 'lucide-react'
-import { api, dateBr, dateTimeBr, dur, money, plateBr, useLoad, weekdayBr } from '../lib'
-import { Badge, Btn, ErrorBox, Field, Input, Lightbox, Spinner, cx } from '../ui'
+import { api, dateBr, dateTimeBr, dur, money, plateBr, useLoad, weekdayBr, fileUrl } from '../lib'
+import { Badge, Btn, ErrorBox, Field, Input, Lightbox, Logo, Spinner, cx } from '../ui'
 
 /** Escolha de dia e horário livres. Usado na agenda interna e no agendamento do cliente. */
 export function SlotPicker({ endpoint, services, size, date, time, onChange, ignore }: { endpoint: string; services: number[]; size: string; date: string; time: string; onChange: (date: string, time: string) => void; ignore?: number }) {
@@ -23,10 +23,10 @@ export function SlotPicker({ endpoint, services, size, date, time, onChange, ign
       <div className="mb-1 text-xs text-ink-3">Duração prevista: {dur(days.data.duration)}</div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1.5">
         {days.data.days.map(d => (
-          <button key={d.date} type="button" aria-pressed={d.date === date} onClick={() => onChange(d.date, '')} className={cx('flex min-w-[4.25rem] shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-2.5', d.date === date ? 'border-ink bg-ink text-white' : 'border-line bg-surface')}>
+          <button key={d.date} type="button" aria-pressed={d.date === date} onClick={() => onChange(d.date, '')} className={cx('flex min-w-[4.25rem] shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-2.5', d.date === date ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface')}>
             <span className="text-xs opacity-70">{weekdayBr(d.date, 'short')}</span>
             <span className="text-lg font-semibold tabular-nums">{d.date.slice(8)}</span>
-            <span className="text-[11px] opacity-70">{d.slots} livres</span>
+            <span className="text-xs opacity-70">{d.slots} livres</span>
           </button>
         ))}
       </div>
@@ -42,13 +42,13 @@ export function SlotPicker({ endpoint, services, size, date, time, onChange, ign
 
 const Shell = ({ name, children }: { name?: string; children: React.ReactNode }) => (
   <div className="mx-auto min-h-full max-w-xl px-4 py-6">
-    <div className="mb-6 flex items-center gap-2.5"><img src="/icon.svg" alt="" className="h-9 w-9 rounded-xl" /><span className="text-lg font-semibold tracking-tight">{name || 'Haus'}</span></div>
+    <div className="mb-7 text-2xl"><Logo /></div>
     {children}
   </div>
 )
 const Done = ({ title, text }: { title: string; text: string }) => (
   <div className="card flex flex-col items-center gap-2 p-8 text-center">
-    <span className="mb-2 grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent"><Check size={28} /></span>
+    <span className="mb-2 grid h-14 w-14 place-items-center rounded-full bg-ok-soft text-ok"><Check size={28} /></span>
     <h1 className="text-xl font-semibold">{title}</h1>
     <p className="text-sm text-ink-2">{text}</p>
   </div>
@@ -84,7 +84,7 @@ export function PublicBooking() {
         <div>
           <h2 className="mb-2 font-semibold">1. Seu veículo</h2>
           <div className="grid grid-cols-3 gap-2">
-            {(['P', 'M', 'G'] as const).map(k => <button key={k} type="button" aria-pressed={size === k} onClick={() => setSize(k)} className={cx('card min-h-14 cursor-pointer p-2 text-center text-xs leading-tight', size === k && 'border-ink bg-ink text-white')}>{d.size_labels[k]}</button>)}
+            {(['P', 'M', 'G'] as const).map(k => <button key={k} type="button" aria-pressed={size === k} onClick={() => setSize(k)} className={cx('card min-h-14 cursor-pointer p-2 text-center text-xs leading-tight', size === k && 'border-ink bg-ink text-on-ink')}>{d.size_labels[k]}</button>)}
           </div>
         </div>
         <div>
@@ -94,7 +94,7 @@ export function PublicBooking() {
               const on = services.includes(s.id)
               return (
                 <button key={s.id} type="button" aria-pressed={on} onClick={() => setServices(on ? services.filter(i => i !== s.id) : [...services, s.id])} className={cx('card flex w-full cursor-pointer items-center gap-3 p-3.5 text-left', on && 'border-accent ring-1 ring-accent')}>
-                  <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-white' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
+                  <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-on-accent' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
                   <span className="min-w-0 flex-1"><span className="block font-medium">{s.name}</span>{s.description && <span className="block text-xs text-ink-3">{s.description}</span>}</span>
                   <span className="text-sm font-medium tabular-nums">{s.price_on_request ? 'Sob consulta' : money(price(s))}</span>
                 </button>
@@ -106,11 +106,13 @@ export function PublicBooking() {
           <h2 className="mb-2 font-semibold">3. Dia e horário</h2>
           <SlotPicker endpoint="/public/slots" services={services} size={size} date={date} time={time} onChange={(dt, t) => { setDate(dt); setTime(t) }} />
         </div>
-        <div className="space-y-3">
-          <h2 className="font-semibold">4. Seus dados</h2>
+        <div>
+          <h2 className="mb-3 font-semibold">4. Seus dados</h2>
+          <div className="form">
           <Field label="Nome"><Input required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></Field>
-          <Field label="WhatsApp com DDD"><Input required type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" placeholder="(11) 99999-9999" /></Field>
+          <Field label="WhatsApp"><Input required type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" placeholder="(11) 99999-9999" /></Field>
           <Field label="Placa (opcional)"><Input value={f.plate} onChange={e => setF({ ...f, plate: e.target.value.toUpperCase() })} maxLength={8} /></Field>
+          </div>
         </div>
         {error && <div role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
         <Btn kind="accent" size="lg" className="w-full" type="submit" busy={busy} disabled={!time}>{time ? `Confirmar para ${dateBr(date)} às ${time}` : 'Escolha um horário'}</Btn>
@@ -137,11 +139,13 @@ export function PublicRegister() {
       <h1 className="text-2xl font-semibold tracking-tight">Seu cadastro</h1>
       <p className="mt-1 mb-6 text-sm text-ink-3">Leva menos de um minuto.</p>
       <form onSubmit={submit} className="space-y-4">
+        <div className="form">
         <Field label="Nome"><Input required autoFocus value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></Field>
-        <Field label="WhatsApp com DDD"><Input required type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" placeholder="(11) 99999-9999" /></Field>
-        <div className="grid grid-cols-2 gap-3">
+        <Field label="WhatsApp"><Input required type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" placeholder="(11) 99999-9999" /></Field>
+        <div className="contents">
           <Field label="Placa"><Input value={f.plate} onChange={e => setF({ ...f, plate: e.target.value.toUpperCase() })} maxLength={8} /></Field>
           <Field label="Modelo (opcional)"><Input value={f.model} onChange={e => setF({ ...f, model: e.target.value })} /></Field>
+        </div>
         </div>
         {error && <div role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
         <Btn kind="accent" size="lg" className="w-full" type="submit" busy={busy}>Concluir cadastro</Btn>
@@ -163,7 +167,7 @@ export function PublicOrder() {
     <section className="mt-7">
       <h2 className="mb-2.5 font-semibold">{title}</h2>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {photos(kind).map((p: any, i: number) => <img key={i} src={`/uploads/${p.file}`} alt="" loading="lazy" className="aspect-square w-full cursor-zoom-in rounded-xl object-cover" onClick={() => setZoom(`/uploads/${p.file}`)} />)}
+        {photos(kind).map((p: any, i: number) => <img key={i} src={fileUrl(p.file)} alt="" loading="lazy" className="aspect-square w-full cursor-zoom-in rounded-xl object-cover" onClick={() => setZoom(fileUrl(p.file))} />)}
       </div>
     </section>
   ) : null
@@ -171,7 +175,7 @@ export function PublicOrder() {
     <div className="mx-auto max-w-2xl px-4 py-6 print:max-w-none print:p-0">
       <div className="card p-5 sm:p-8 print:border-0">
         <header className="flex items-start justify-between gap-4 border-b border-line pb-5">
-          <div className="flex items-center gap-3"><img src="/icon.svg" alt="" className="h-11 w-11 rounded-xl" /><div><div className="text-lg font-semibold tracking-tight">{o.business_name}</div><div className="text-sm text-ink-3">Ordem de serviço {o.id}</div></div></div>
+          <div className="flex items-center gap-3"><div><div className="text-2xl"><Logo /></div><div className="text-sm text-ink-3">Ordem de serviço {o.id}</div></div></div>
           <Badge status={o.status} />
         </header>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 py-5 text-sm">
@@ -197,7 +201,7 @@ export function PublicOrder() {
             <div className="space-y-2.5">
               {photos('avaria').map((p: any, i: number) => (
                 <div key={i} className="flex gap-3 break-inside-avoid">
-                  <img src={`/uploads/${p.file}`} alt="" loading="lazy" className="h-24 w-24 shrink-0 cursor-zoom-in rounded-xl object-cover" onClick={() => setZoom(`/uploads/${p.file}`)} />
+                  <img src={fileUrl(p.file)} alt="" loading="lazy" className="h-24 w-24 shrink-0 cursor-zoom-in rounded-xl object-cover" onClick={() => setZoom(fileUrl(p.file))} />
                   <p className="text-sm text-ink-2">{p.description || 'Sem descrição.'}</p>
                 </div>
               ))}

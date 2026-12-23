@@ -16,7 +16,7 @@ export default function Finance() {
   const save = () => act.run(async () => { await api(edit.id ? `/expenses/${edit.id}` : '/expenses', { method: edit.id ? 'PUT' : 'POST', body: edit }); setEdit(null); reload() }, 'Despesa salva')
   return (
     <Page title="Financeiro" sub="Receita das ordens entregues, custo dos produtos consumidos e despesas."
-      actions={<Btn kind="primary" onClick={() => setEdit({ date: today(), category: EXPENSE_CATEGORIES[0], description: '', amount: null })}><Plus size={18} /><span className="hidden sm:inline">Nova despesa</span></Btn>}>
+      actions={<Btn kind="primary" onClick={() => setEdit({ date: today(), category: EXPENSE_CATEGORIES[0], description: '', amount: null })}><Plus size={18} /><span className="max-sm:sr-only">Nova despesa</span></Btn>}>
       <PeriodPicker value={period} onChange={setPeriod} />
       {rep.loading ? <Spinner /> : rep.error || !t ? <ErrorBox msg={rep.error || 'Sem dados'} retry={rep.reload} /> : (
         <>
@@ -56,9 +56,9 @@ export default function Finance() {
           <Btn kind="primary" className="flex-1" busy={act.busy} disabled={!edit?.amount} onClick={save}>Salvar</Btn>
         </>}>
         {edit && (
-          <div className="space-y-4">
+          <div className="form">
             <Field label="Valor"><NumInput prefix="R$" autoFocus value={edit.amount} onChange={n => setEdit({ ...edit, amount: n })} /></Field>
-            <div><div className="label">Categoria</div><div className="flex flex-wrap gap-2">{EXPENSE_CATEGORIES.map(c => <button key={c} aria-pressed={edit.category === c} onClick={() => setEdit({ ...edit, category: c })} className={cx('chip', edit.category === c && 'chip-on')}>{c}</button>)}</div></div>
+            <div className="field field-top"><div className="field-label">Categoria</div><div className="flex flex-wrap gap-2 py-2.5">{EXPENSE_CATEGORIES.map(c => <button key={c} aria-pressed={edit.category === c} onClick={() => setEdit({ ...edit, category: c })} className={cx('chip', edit.category === c && 'chip-on')}>{c}</button>)}</div></div>
             <Field label="Descrição (opcional)"><Input value={edit.description} onChange={e => setEdit({ ...edit, description: e.target.value })} /></Field>
             <Field label="Data"><Input type="date" value={edit.date} onChange={e => setEdit({ ...edit, date: e.target.value })} /></Field>
           </div>

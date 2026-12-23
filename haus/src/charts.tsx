@@ -52,7 +52,7 @@ export function DayBars({ data, max, unit, format }: { data: { date: string; val
       ) : (
         <>
           <div className="relative h-40 border-b border-line" onMouseLeave={() => setHover(null)}>
-            {[0.5, 1].map(g => <div key={g} className="absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `${g * 100}%` }}><span className="absolute -top-2 right-0 bg-surface pl-1 text-[10px] text-ink-3">{format(top * g)}</span></div>)}
+            {[0.5, 1].map(g => <div key={g} className="absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `${g * 100}%` }}><span className="absolute -top-2 right-0 bg-surface pl-1 text-xs text-ink-3">{format(top * g)}</span></div>)}
             <div className="absolute inset-0 flex items-end gap-0.5 pr-9">
               {data.map((d, i) => (
                 <div key={d.date} className="flex h-full flex-1 cursor-default items-end justify-center" onMouseEnter={() => setHover(i)} onTouchStart={() => setHover(i)}>
@@ -61,7 +61,7 @@ export function DayBars({ data, max, unit, format }: { data: { date: string; val
               ))}
             </div>
           </div>
-          <div className="mt-1 flex gap-0.5 pr-9 text-[10px] text-ink-3">
+          <div className="mt-1 flex gap-0.5 pr-9 text-xs text-ink-3">
             {data.map((d, i) => <div key={d.date} className="flex-1 overflow-visible text-center whitespace-nowrap">{i % every === 0 ? d.date.slice(8) + '/' + d.date.slice(5, 7) : ''}</div>)}
           </div>
         </>

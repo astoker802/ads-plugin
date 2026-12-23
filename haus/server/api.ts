@@ -331,7 +331,7 @@ api.get('/availability', c => {
 api.get('/appointments', c => {
   const from = c.req.query('from') || localDate(new Date()), to = c.req.query('to') || from
   const rows = q.all(
-    `SELECT a.*, COALESCE(cl.name, a.client_name) AS name, COALESCE(cl.phone, a.phone) AS client_phone, v.plate, v.model
+    `SELECT a.*, COALESCE(cl.name, a.client_name) AS name, COALESCE(cl.phone, a.phone) AS client_phone, v.plate, v.model, v.color
      FROM appointments a LEFT JOIN clients cl ON cl.id = a.client_id LEFT JOIN vehicles v ON v.id = a.vehicle_id
      WHERE substr(a.start_at, 1, 10) BETWEEN ? AND ? ORDER BY a.start_at`, from, to)
   const names = new Map(q.all<{ id: number; name: string }>('SELECT id, name FROM services').map(s => [s.id, s.name]))

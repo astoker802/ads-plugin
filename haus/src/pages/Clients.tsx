@@ -13,7 +13,7 @@ export function ClientsPage() {
   const list = useLoad<any[]>(`/clients${q ? `?q=${encodeURIComponent(q)}` : ''}`)
   const [form, setForm] = useState<any>(null)
   return (
-    <Page title="Clientes" actions={<Btn kind="primary" onClick={() => setForm({ name: '', phone: '', plate: '', model: '' })}><Plus size={18} /> <span className="hidden sm:inline">Novo cliente</span></Btn>}>
+    <Page title="Clientes" actions={<Btn kind="primary" onClick={() => setForm({ name: '', phone: '', plate: '', model: '' })}><Plus size={18} /> <span className="max-sm:sr-only">Novo cliente</span></Btn>}>
       <div className="relative mb-4">
         <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
         <input className="input pl-10" placeholder="Buscar por nome, telefone ou placa" value={term} onChange={e => setTerm(e.target.value)} aria-label="Buscar cliente" />
@@ -56,16 +56,16 @@ export function ClientPage() {
   return (
     <Page narrow title={c.name} back="/clientes" sub={`Cliente desde ${dateBr(c.created_at.replace(' ', 'T') + 'Z', { month: 'long', year: 'numeric' })}`}
       actions={<Link to={`/checkin?cliente=${c.id}`} className="btn btn-accent">Check-in</Link>}>
-      <div className="card mb-7 space-y-4 p-4">
+      <div className="form mb-7">
         <Field label="Nome"><Input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Telefone (WhatsApp)">
+        <Field label="WhatsApp">
           <div className="flex gap-2">
             <Input type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} />
             {c.phone && <a className="btn shrink-0" href={waLink(c.phone)} target="_blank" rel="noreferrer" aria-label="Abrir WhatsApp"><MessageCircle size={18} /></a>}
           </div>
         </Field>
         <Field label="Observações"><textarea className="input" rows={2} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} /></Field>
-        <div className="flex justify-between gap-2">
+        <div className="flex justify-between gap-2 p-3">
           <Btn kind="primary" disabled={!dirty || !f.name.trim()} busy={act.busy} onClick={() => act.run(async () => { await api(`/clients/${c.id}`, { method: 'PUT', body: f }); reload() }, 'Cliente salvo')}>Salvar</Btn>
           {session.can('gerente') && !c.orders.length && <Btn kind="danger" onClick={() => confirm('Excluir este cliente?') && act.run(async () => { await api(`/clients/${c.id}`, { method: 'DELETE' }); nav('/clientes') })}><Trash2 size={16} /> Excluir</Btn>}
         </div>
@@ -105,12 +105,12 @@ export function ClientPage() {
           <Btn kind="primary" className="flex-1" busy={act.busy} disabled={!veh?.plate.trim() && !veh?.model.trim()} onClick={saveVeh}>Salvar</Btn>
         </>}>
         {veh && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="form">
+            <div className="contents">
               <Field label="Placa"><Input value={veh.plate} onChange={e => setVeh({ ...veh, plate: e.target.value.toUpperCase() })} maxLength={8} /></Field>
               <Field label="Modelo"><Input value={veh.model} onChange={e => setVeh({ ...veh, model: e.target.value })} /></Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="contents">
               <Field label="Cor"><Input value={veh.color} onChange={e => setVeh({ ...veh, color: e.target.value })} /></Field>
               <Field label="Porte"><select className="input" value={veh.size} onChange={e => setVeh({ ...veh, size: e.target.value })}><option value="P">P - Hatch / Sedan</option><option value="M">M - SUV</option><option value="G">G - Pickup / Van</option></select></Field>
             </div>

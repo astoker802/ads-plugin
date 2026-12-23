@@ -41,7 +41,7 @@ tx(() => {
   recipe('Polimento técnico', [[composto, 80], [cera, 15], [pano, 0.3]])
 
   // Clientes
-  const people: [string, string, string, string, string][] = [['Carla Mendes', '11987651001', 'FRT4A21', 'Onix', 'P'], ['Bruno Tavares', '11987651002', 'GHK2B33', 'Compass', 'M'], ['Patricia Lima', '11987651003', 'EZX9C10', 'HB20', 'P'], ['Diego Santos', '11987651004', 'QWE7D45', 'Hilux', 'G'], ['Fernanda Rocha', '11987651005', 'JKL1E88', 'Corolla', 'P'], ['Gustavo Alves', '11987651006', 'MNB3F56', 'T-Cross', 'M'], ['Helena Costa', '11987651007', 'RTY5G12', 'Civic', 'P'], ['Igor Martins', '11987651008', 'UIO8H90', 'Ranger', 'G'], ['Julia Ferreira', '11987651009', 'PAS6J34', 'Kicks', 'M'], ['Leandro Dias', '11987651010', 'DFG0K67', 'Polo', 'P']]
+  const people: [string, string, string, string, string][] = [['Carla Mendes', '41987651001', 'FRT4A21', 'Onix', 'P'], ['Bruno Tavares', '41987651002', 'GHK2B33', 'Compass', 'M'], ['Patricia Lima', '41987651003', 'EZX9C10', 'HB20', 'P'], ['Diego Santos', '41987651004', 'QWE7D45', 'Hilux', 'G'], ['Fernanda Rocha', '41987651005', 'JKL1E88', 'Corolla', 'P'], ['Gustavo Alves', '41987651006', 'MNB3F56', 'T-Cross', 'M'], ['Helena Costa', '41987651007', 'RTY5G12', 'Civic', 'P'], ['Igor Martins', '41987651008', 'UIO8H90', 'Ranger', 'G'], ['Julia Ferreira', '41987651009', 'PAS6J34', 'Kicks', 'M'], ['Leandro Dias', '41987651010', 'DFG0K67', 'Polo', 'P']]
   const clients = people.map(([name, phone, plate, model, size]) => {
     const cid = ins('INSERT INTO clients (name, phone, wa_id) VALUES (?, ?, ?)', name, '55' + phone, '55' + phone)
     return { cid, vid: ins('INSERT INTO vehicles (client_id, plate, model, size) VALUES (?, ?, ?, ?)', cid, plate, model, size), size }
@@ -74,6 +74,22 @@ tx(() => {
       clock += rnd(50, 110) * 60e3
     }
   }
+  // Veículos no pátio agora: um aguardando, um em andamento e um pronto para entrega
+  const openNow: [number, string[], 'aguardando' | 'em_andamento' | 'pronto', number][] = [[1, ['Lavagem completa', 'Enceramento'], 'em_andamento', 55], [3, ['Polimento técnico'], 'aguardando', 12], [4, ['Lavagem simples'], 'pronto', 70]]
+  for (const [ci, names, status, ago] of openNow) {
+    const c = clients[ci], who = pick(team), checkin = Date.now() - ago * 60e3
+    const oid = ins('INSERT INTO orders (token, client_id, vehicle_id, size, checkin_at, checkin_by, assigned_to, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', token(), c.cid, c.vid, c.size, new Date(checkin).toISOString(), gerente, who, status)
+    let sub = 0
+    names.forEach((name, i) => {
+      const s = svc(name), price = c.size === 'G' ? s.price_g : c.size === 'M' ? s.price_m : s.price_p
+      const started = status !== 'aguardando' && (status === 'pronto' || i === 0) ? new Date(checkin + 8 * 60e3).toISOString() : null
+      const finished = status === 'pronto' ? new Date(Date.now() - 6 * 60e3).toISOString() : null
+      ins('INSERT INTO order_items (order_id, service_id, name, price, duration_min, started_at, finished_at, done_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', oid, s.id, name, price, Math.round(s.duration_min * factor[c.size]), started, finished, started ? who : null)
+      sub += price
+    })
+    q.run('UPDATE orders SET subtotal = ?, total = ?, started_at = ?, finished_at = ? WHERE id = ?', sub, sub, status === 'aguardando' ? null : new Date(checkin + 8 * 60e3).toISOString(), status === 'pronto' ? new Date(Date.now() - 6 * 60e3).toISOString() : null, oid)
+  }
+
   // Contagem mostra que o shampoo sai mais do que a ficha preve
   const sh = q.get<any>('SELECT stock_qty FROM products WHERE id = ?', shampoo)
   stockCount(shampoo, Math.round(sh.stock_qty - (10000 - sh.stock_qty) * 0.25), 'Contagem de estoque')

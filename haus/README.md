@@ -34,6 +34,28 @@ docker run -d -p 3000:3000 -v haus-data:/app/data --env-file .env haus
 - Use HTTPS (obrigatório para instalar o PWA e abrir a câmera) e defina `PUBLIC_URL`.
 - No celular: abra o endereço e use "Adicionar à tela inicial".
 
+## Demonstração navegável (e Netlify)
+
+```bash
+npm run build:demo   # gera dist-demo/
+```
+
+`dist-demo` é um site estático em que o mesmo servidor roda dentro do navegador (SQLite em memória, pasta `demo/`),
+com dados de exemplo criados na hora. Serve para navegar e apresentar: entra como administrador, aceita qualquer
+senha, não chama IA nem WhatsApp e **perde tudo ao recarregar**.
+
+O `netlify.toml` publica essa demonstração: no Netlify, "Add new site > Import an existing project", escolha este
+repositório e confirme. O Netlify hospeda arquivos estáticos e funções, não um servidor com disco; por isso o sistema
+real (banco, fotos, login, webhook do WhatsApp) vai em um serviço com contêiner e volume, como descrito acima.
+
+## Aparência e acessibilidade
+
+- Cores da HAUS DETAIL (preto, grafite, laranja `#ff6a1a`, azul `#2b74ff`) e a logo de três barras. Os tokens ficam
+  no topo de `src/index.css`.
+- Tema claro e escuro: segue o aparelho, com botão de troca no menu e opção fixa em Ajustes.
+- Letras grandes por padrão e ajuste de tamanho do texto (normal, grande, maior) em Ajustes, guardado por aparelho.
+- Formulários em linha: rótulo à esquerda, campo à direita, uma linha por campo (classe `form` + componente `Field`).
+
 ## Integrações
 
 ### IA

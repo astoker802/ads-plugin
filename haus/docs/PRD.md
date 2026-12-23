@@ -83,6 +83,9 @@ As regras são aplicadas no servidor; a interface apenas esconde o que o perfil 
 - Lucro = receita - produtos consumidos - despesas. Recebimentos por forma de pagamento.
 
 ### 3.8 Agenda
+
+- Cada horário mostra o veículo agendado (placa, modelo, cor e porte), o cliente e os serviços; a semana mostra
+  quantos carros há em cada dia. Ao agendar para um cliente com mais de um veículo, escolhe-se qual.
 - Horário de atendimento por dia da semana, intervalo, número de veículos simultâneos.
 - Horários livres calculados pela duração dos serviços escolhidos (com o porte) dentro do horário de atendimento.
 - Canais de agendamento: equipe (app), **link público** e **assistente no WhatsApp**. Em todos, o cliente pode não
@@ -98,6 +101,8 @@ As regras são aplicadas no servidor; a interface apenas esconde o que o perfil 
 
 - **PWA adaptativo**: barra inferior e botão central de check-in no celular; menu lateral no computador e tablet
   deitado. Instalável, com atalhos e câmera nativa. Alvos de toque de pelo menos 44 px.
+- **Identidade e leitura**: cores e logo da HAUS DETAIL, tema claro e escuro, letras grandes com ajuste de tamanho,
+  contraste AA, foco visível e rótulo em todo botão de ícone. Formulários em linha (rótulo à esquerda, campo à direita).
 - **Desempenho**: fotos reduzidas no aparelho antes do envio; telas principais atualizam sozinhas.
 - **Segurança**: senhas com scrypt, sessão em cookie httpOnly, permissão validada no servidor, limite de tentativas
   de login, assinatura do webhook do WhatsApp, links públicos com token aleatório.

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CalendarDays, Car, ChevronRight, Plus } from 'lucide-react'
 import { dur, minutesSince, money, plateBr, timeBr, today, useLoad, useTick, weekdayBr, dateBr } from '../lib'
 import { useSession } from '../main'
-import { Badge, Empty, Page, Section, Spinner, Stat, cx } from '../ui'
+import { Badge, Empty, Page, Plate, Section, Spinner, Stat, cx } from '../ui'
 
 export function OrderCard({ o }: { o: any }) {
   useTick()
@@ -12,10 +12,10 @@ export function OrderCard({ o }: { o: any }) {
     <Link to={`/ordens/${o.id}`} className="card flex items-center gap-3 p-4 active:bg-sunken">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-semibold">{o.plate ? plateBr(o.plate) : o.model || 'Sem placa'}</span>
+          {o.plate ? <Plate value={o.plate} /> : <span className="truncate font-semibold">{o.model || 'Sem placa'}</span>}
           <Badge status={o.status} />
         </div>
-        <div className="mt-0.5 truncate text-sm text-ink-2">{o.client_name}{o.plate && o.model ? ` - ${o.model}` : ''}</div>
+        <div className="mt-1 truncate text-sm text-ink-2">{o.plate && o.model ? <b className="font-semibold text-ink">{o.model} · </b> : null}{o.client_name}</div>
         <div className="mt-1 truncate text-xs text-ink-3">{o.services}</div>
       </div>
       <div className="shrink-0 text-right">
@@ -56,8 +56,8 @@ export default function Home() {
                 <div key={a.id} className="card flex items-center gap-3 p-4">
                   <div className="w-12 shrink-0 text-center"><div className="font-semibold tabular-nums">{a.start_at.slice(11)}</div><div className="text-xs text-ink-3">{a.end_at.slice(11)}</div></div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{a.name || 'Cliente'}</div>
-                    <div className="truncate text-xs text-ink-3">{a.services.join(', ') || 'Serviço a definir'}{a.plate ? ` - ${plateBr(a.plate)}` : ''}</div>
+                    <div className="flex items-center gap-2"><Plate value={a.plate} /><span className="truncate font-semibold">{a.model || (a.plate ? '' : a.name || 'Cliente')}</span></div>
+                    <div className="mt-0.5 truncate text-xs text-ink-3">{a.plate || a.model ? `${a.name || 'Cliente'} · ` : ''}{a.services.join(', ') || 'Serviço a definir'}</div>
                   </div>
                   <button className="btn btn-sm btn-primary" onClick={() => nav(`/checkin?agendamento=${a.id}`)}>Check-in</button>
                 </div>

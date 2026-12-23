@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Check, ClipboardList, ExternalLink, MessageCircle, Play, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
-import { PAYMENTS, api, dateTimeBr, dur, minutesSince, money, phoneBr, plateBr, timeBr, useDebounced, useLoad, useTick, waLink } from '../lib'
+import { PAYMENTS, api, dateTimeBr, dur, minutesSince, money, phoneBr, plateBr, timeBr, useDebounced, useLoad, useTick, waLink, fileUrl } from '../lib'
 import { useSession } from '../main'
 import { Badge, Btn, Empty, ErrorBox, Field, Lightbox, NumInput, Page, PhotoButton, PhotoThumb, Section, Sheet, Spinner, Tabs, cx, useAction } from '../ui'
 import { OrderCard } from './Home'
@@ -86,8 +86,8 @@ export function OrderPage() {
                 {open && (!i.started_at
                   ? <button aria-label={`Iniciar ${i.name}`} onClick={() => item(i.id, { action: 'start' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line active:bg-sunken"><Play size={18} /></button>
                   : running
-                    ? <button aria-label={`Concluir ${i.name}`} onClick={() => item(i.id, { action: 'finish' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-info text-white"><Check size={20} /></button>
-                    : <button aria-label={`Reabrir ${i.name}`} onClick={() => item(i.id, { action: 'reopen' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-accent-soft text-accent"><Check size={20} /></button>)}
+                    ? <button aria-label={`Concluir ${i.name}`} onClick={() => item(i.id, { action: 'finish' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-blue text-white"><Check size={20} /></button>
+                    : <button aria-label={`Reabrir ${i.name}`} onClick={() => item(i.id, { action: 'reopen' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ok-soft text-ok"><Check size={20} /></button>)}
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{i.name}</div>
                   <div className="text-xs text-ink-3">
@@ -130,9 +130,9 @@ export function OrderPage() {
               <div className="space-y-2.5">
                 {list.map((p: any) => (
                   <div key={p.id} className="card flex gap-3 p-3">
-                    <div className="w-24 shrink-0"><PhotoThumb src={`/uploads/${p.file}`} onClick={() => setZoom(`/uploads/${p.file}`)} /></div>
+                    <div className="w-24 shrink-0"><PhotoThumb src={fileUrl(p.file)} onClick={() => setZoom(fileUrl(p.file))} /></div>
                     <div className="min-w-0 flex-1 text-sm">
-                      {open ? <textarea className="input text-[15px]" rows={3} defaultValue={p.description || ''} placeholder="Descreva a avaria" onBlur={e => e.target.value !== (p.description || '') && call(() => api(`/photos/${p.id}`, { method: 'PUT', body: { description: e.target.value } }), 'Descrição salva')} /> : (p.description || 'Sem descrição')}
+                      {open ? <textarea className="input text-base" rows={3} defaultValue={p.description || ''} placeholder="Descreva a avaria" onBlur={e => e.target.value !== (p.description || '') && call(() => api(`/photos/${p.id}`, { method: 'PUT', body: { description: e.target.value } }), 'Descrição salva')} /> : (p.description || 'Sem descrição')}
                     </div>
                   </div>
                 ))}
@@ -140,7 +140,7 @@ export function OrderPage() {
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                {list.map((p: any) => <PhotoThumb key={p.id} src={`/uploads/${p.file}`} onClick={() => setZoom(`/uploads/${p.file}`)} onRemove={open ? () => call(() => api(`/photos/${p.id}`, { method: 'DELETE' })) : undefined} />)}
+                {list.map((p: any) => <PhotoThumb key={p.id} src={fileUrl(p.file)} onClick={() => setZoom(fileUrl(p.file))} onRemove={open ? () => call(() => api(`/photos/${p.id}`, { method: 'DELETE' })) : undefined} />)}
                 {open && <PhotoButton onPhotos={addPhotos(kind)} />}
               </div>
             )}
@@ -164,7 +164,7 @@ export function OrderPage() {
             {o.status === 'pronto' && <Btn size="sm" onClick={() => status('em_andamento')}><RotateCcw size={16} /> Voltar para em andamento</Btn>}
             {session.can('gerente') && <Btn size="sm" kind="danger" onClick={() => confirm('Cancelar esta ordem de serviço?') && status('cancelado', 'Ordem cancelada')}>Cancelar ordem</Btn>}
           </div>
-          <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface/95 backdrop-blur lg:bottom-0 lg:left-60">
+          <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 border-t border-line bg-surface/95 backdrop-blur lg:bottom-0 lg:left-64">
             <div className="mx-auto flex max-w-2xl gap-2 px-4 py-3">
               {o.status === 'aguardando' && <Btn kind="primary" size="lg" className="flex-1" busy={act.busy} onClick={() => status('em_andamento')}><Play size={18} /> Iniciar serviço</Btn>}
               {o.status === 'em_andamento' && <Btn kind="primary" size="lg" className="flex-1" busy={act.busy} onClick={() => status('pronto', 'Veículo pronto')}><Check size={18} /> Marcar como pronto</Btn>}
@@ -197,7 +197,7 @@ function AddItems({ order, onClose, onDone }: { order: any; onClose: () => void;
             const on = picked.includes(s.id)
             return (
               <button key={s.id} aria-pressed={on} onClick={() => setPicked(on ? picked.filter(i => i !== s.id) : [...picked, s.id])} className={cx('card flex w-full cursor-pointer items-center gap-3 p-3.5 text-left', on && 'border-accent ring-1 ring-accent')}>
-                <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-white' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
+                <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-on-accent' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
                 <span className="flex-1 font-medium">{s.name}</span>
                 <span className="tabular-nums">{s.price_on_request ? 'Sob consulta' : money(priceFor(s, order.size))}</span>
               </button>
@@ -252,8 +252,8 @@ function Checkout({ order: o, onClose, onDone }: { order: any; onClose: () => vo
         <div>
           <h3 className="mb-2 font-semibold">Desconto ou acréscimo</h3>
           {canAdjust || maxPct > 0 ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+            <div className="form">
+              <div className="contents">
                 <Field label="Desconto" hint={!canAdjust ? `Até ${maxPct}% (${money(o.subtotal * maxPct / 100)})` : undefined}><NumInput prefix="R$" value={discount} onChange={setDiscount} /></Field>
                 <Field label="Acréscimo"><NumInput prefix="R$" value={surcharge} onChange={setSurcharge} disabled={!canAdjust} /></Field>
               </div>

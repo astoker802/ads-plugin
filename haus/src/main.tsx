@@ -1,8 +1,11 @@
 import { StrictMode, createContext, lazy, Suspense, useContext, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import '@fontsource/goldman/700.css'
 import './index.css'
-import { api } from './lib'
+import { DEMO, api } from './lib'
+
+const Router = DEMO ? HashRouter : BrowserRouter
 import { Spinner, ToastProvider } from './ui'
 import Layout from './Layout'
 import Login from './pages/Login'
@@ -70,10 +73,10 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <ToastProvider>
         <App />
       </ToastProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 )

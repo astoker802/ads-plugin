@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { Check, ChevronRight, MessageCircle, Plus, QrCode, Search, Sparkles, Trash2, UserPlus, X } from 'lucide-react'
-import { api, dur, money, phoneBr, plateBr, timeBr, useDebounced, useLoad } from '../lib'
+import { api, dur, money, phoneBr, plateBr, timeBr, useDebounced, useLoad, appUrl } from '../lib'
 import { useSession } from '../main'
 import { Btn, Field, Input, Lightbox, NumInput, PhotoButton, PhotoThumb, Sheet, Spinner, cx, useAction, useToast } from '../ui'
 
@@ -107,7 +107,7 @@ export default function Checkin() {
                     return (
                       <div key={s.id} className={cx('card overflow-hidden', on && 'border-accent ring-1 ring-accent')}>
                         <button onClick={() => setPicked(on ? picked.filter(i => i !== s.id) : [...picked, s.id])} aria-pressed={on} className="flex w-full cursor-pointer items-center gap-3 p-4 text-left">
-                          <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-white' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
+                          <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', on ? 'border-accent bg-accent text-on-accent' : 'border-ink-3/40')}>{on && <Check size={14} strokeWidth={3} />}</span>
                           <span className="min-w-0 flex-1">
                             <span className="block font-medium">{s.name}</span>
                             <span className="block text-xs text-ink-3">{dur(s.duration_min * factor)}</span>
@@ -147,13 +147,15 @@ export default function Checkin() {
               </div>
             </div>
             <DamageList damages={damages} setDamages={setDamages} />
+            <div className="form">
             <Field label="Observações (opcional)"><textarea className="input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Pertences no veiculo, pedidos do cliente..." /></Field>
-            <Field label="Responsável pelo serviço (opcional)">
+            <Field label="Responsável (opcional)">
               <select className="input" value={assigned} onChange={e => setAssigned(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">Definir depois</option>
                 {(users.data || []).filter(u => u.active).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </Field>
+            </div>
             <div className="card divide-y divide-line">
               <div className="p-4">
                 <div className="font-semibold">{client.name}</div>
@@ -169,7 +171,7 @@ export default function Checkin() {
         )}
       </div>
 
-      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:left-60">
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:left-64">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 pt-3 safe-b">
           {step > 0 && <Btn onClick={() => setStep(step - 1)}>Voltar</Btn>}
           <div className={cx('min-w-0', step < 3 && 'flex-1')}>
@@ -237,7 +239,7 @@ function ClientStep({ onPick, current }: { onPick: (c: Client, v?: Vehicle | nul
                 {recent.data!.whatsapp.map(w => (
                   <button key={w.wa_id} className="flex w-full cursor-pointer items-center gap-3 p-3.5 text-left active:bg-sunken"
                     onClick={async () => (w.client_id ? onPick(await api<Client>(`/clients/${w.client_id}`)) : setForm({ name: w.name || '', phone: w.wa_id, plate: '', model: '', wa_id: w.wa_id }))}>
-                    <MessageCircle size={20} className="shrink-0 text-accent" />
+                    <MessageCircle size={20} className="shrink-0 text-ok" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{w.name || phoneBr(w.wa_id)}</span>
                       <span className="block truncate text-xs text-ink-3">{phoneBr(w.wa_id)} - {timeBr(w.last_at)} - {w.last_message}</span>
@@ -302,11 +304,13 @@ export function NewClientSheet({ form, setForm, onPick }: { form: null | { name:
     <Sheet open onClose={() => setForm(null)} title="Novo cliente"
       footer={<Btn kind="primary" size="lg" className="flex-1" busy={act.busy} disabled={!form.name.trim()} onClick={() => submit()}>Cadastrar e continuar</Btn>}>
       <form onSubmit={submit} className="space-y-4">
+        <div className="form">
         <Field label="Nome"><Input autoFocus={!form.name} value={form.name} onChange={e => set('name', e.target.value)} autoComplete="off" autoCapitalize="words" /></Field>
-        <Field label="Telefone (WhatsApp)"><Input type="tel" inputMode="tel" value={form.wa_id ? phoneBr(form.phone) : form.phone} disabled={Boolean(form.wa_id)} onChange={e => set('phone', e.target.value)} placeholder="(11) 99999-9999" /></Field>
-        <div className="grid grid-cols-2 gap-3">
+        <Field label="WhatsApp"><Input type="tel" inputMode="tel" value={form.wa_id ? phoneBr(form.phone) : form.phone} disabled={Boolean(form.wa_id)} onChange={e => set('phone', e.target.value)} placeholder="(11) 99999-9999" /></Field>
+        <div className="contents">
           <Field label="Placa"><Input value={form.plate} onChange={e => set('plate', e.target.value.toUpperCase())} placeholder="ABC1D23" maxLength={8} autoCapitalize="characters" autoComplete="off" /></Field>
           <Field label="Modelo (opcional)"><Input value={form.model} onChange={e => set('model', e.target.value)} placeholder="Ex.: Corolla" /></Field>
+        </div>
         </div>
         {existing && (
           <div className="rounded-xl bg-warn-soft p-4 text-sm text-warn">
@@ -328,7 +332,7 @@ function QrSheet({ onClose, onPick, known }: { onClose: () => void; onPick: (c: 
   const start = useRef(known)
   const recent = useLoad<{ fresh: Client[] }>('/clients/recent', { every: 3000 })
   const useWa = session.features.whatsapp && settings.data?.business_phone
-  const url = useMemo(() => (useWa ? `https://wa.me/${String(settings.data.business_phone).replace(/\D/g, '')}?text=${encodeURIComponent('Oi! Quero fazer meu cadastro.')}` : `${location.origin}/cadastro`), [useWa, settings.data])
+  const url = useMemo(() => (useWa ? `https://wa.me/${String(settings.data.business_phone).replace(/\D/g, '')}?text=${encodeURIComponent('Oi! Quero fazer meu cadastro.')}` : appUrl(`/cadastro`)), [useWa, settings.data])
   useEffect(() => { if (canvas.current && settings.data) QRCode.toCanvas(canvas.current, url, { width: 260, margin: 1, color: { dark: '#16181d', light: '#ffffff' } }) }, [url, settings.data])
   useEffect(() => {
     const novo = recent.data?.fresh.find(c => !start.current.includes(c.id))
@@ -363,19 +367,19 @@ function VehicleStep({ client, setClient, vehicleId, setVehicleId, size, setSize
           {client.vehicles.map(x => (
             <button key={x.id} onClick={() => { setVehicleId(x.id); setSize(x.size); setAdding(false) }} aria-pressed={vehicleId === x.id}
               className={cx('card flex w-full cursor-pointer items-center gap-3 p-4 text-left', vehicleId === x.id && 'border-accent ring-1 ring-accent')}>
-              <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', vehicleId === x.id ? 'border-accent bg-accent text-white' : 'border-ink-3/40')}>{vehicleId === x.id && <Check size={14} strokeWidth={3} />}</span>
+              <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', vehicleId === x.id ? 'border-accent bg-accent text-on-accent' : 'border-ink-3/40')}>{vehicleId === x.id && <Check size={14} strokeWidth={3} />}</span>
               <span className="font-semibold">{plateBr(x.plate) || 'Sem placa'}</span>
               <span className="text-sm text-ink-2">{[x.model, x.color].filter(Boolean).join(' - ')}</span>
             </button>
           ))}
           {adding ? (
-            <div className="card space-y-3 p-4">
-              <div className="grid grid-cols-2 gap-3">
+            <div className="form">
+              <div className="contents">
                 <Field label="Placa"><Input autoFocus value={v.plate} onChange={e => setV({ ...v, plate: e.target.value.toUpperCase() })} placeholder="ABC1D23" maxLength={8} autoCapitalize="characters" /></Field>
                 <Field label="Modelo"><Input value={v.model} onChange={e => setV({ ...v, model: e.target.value })} placeholder="Ex.: Corolla" /></Field>
               </div>
               <Field label="Cor (opcional)"><Input value={v.color} onChange={e => setV({ ...v, color: e.target.value })} /></Field>
-              <div className="flex gap-2">
+              <div className="flex gap-2 p-3">
                 <Btn kind="primary" busy={act.busy} disabled={!v.plate.trim() && !v.model.trim()} onClick={add}>Salvar veículo</Btn>
                 {client.vehicles.length > 0 && <Btn kind="ghost" onClick={() => setAdding(false)}>Cancelar</Btn>}
               </div>
@@ -389,7 +393,7 @@ function VehicleStep({ client, setClient, vehicleId, setVehicleId, size, setSize
         <p className="mb-3 text-sm text-ink-3">O porte ajusta o valor e o tempo dos serviços.</p>
         <div className="grid grid-cols-3 gap-2">
           {(['P', 'M', 'G'] as const).map(k => (
-            <button key={k} onClick={() => setSize(k)} aria-pressed={size === k} className={cx('card flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 p-2 text-center', size === k && 'border-ink bg-ink text-white')}>
+            <button key={k} onClick={() => setSize(k)} aria-pressed={size === k} className={cx('card flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 p-2 text-center', size === k && 'border-ink bg-ink text-on-ink')}>
               <span className="text-lg font-semibold">{k}</span>
               <span className="text-xs leading-tight opacity-80">{labels[k]}</span>
             </button>
@@ -428,7 +432,7 @@ export function DamageList({ damages, setDamages }: { damages: Damage[]; setDama
           <div key={i} className="card flex gap-3 p-3">
             <div className="w-24 shrink-0"><PhotoThumb src={d.data} onClick={() => setZoom(d.data)} /></div>
             <div className="min-w-0 flex-1">
-              <textarea className="input text-[15px]" rows={3} placeholder={d.busy ? 'Analisando a foto...' : 'Descreva a avaria'} value={d.description} disabled={d.busy}
+              <textarea className="input text-base" rows={3} placeholder={d.busy ? 'Analisando a foto...' : 'Descreva a avaria'} value={d.description} disabled={d.busy}
                 onChange={e => setDamages(ds => ds.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
               <div className="mt-1.5 flex justify-between">
                 {session.features.ai ? <Btn size="sm" kind="ghost" busy={d.busy} onClick={() => describe(d.data)}><Sparkles size={15} /> Descrever com IA</Btn> : <span />}
