@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Check, ClipboardList, ExternalLink, MessageCircle, Play, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { Check, ClipboardList, ExternalLink, MessageCircle, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { PAYMENTS, api, dateTimeBr, dur, minutesSince, money, phoneBr, plateBr, timeBr, useDebounced, useLoad, useTick, waLink, fileUrl } from '../lib'
 import { useSession } from '../main'
 import { Badge, Btn, Empty, ErrorBox, Field, Lightbox, NumInput, Page, PhotoButton, PhotoThumb, Section, Sheet, Spinner, Tabs, cx, useAction } from '../ui'
@@ -17,7 +17,7 @@ export function OrdersPage() {
       <Tabs value={tab} onChange={setTab} options={[['abertas', 'No pátio'], ['entregue', 'Entregues'], ['', 'Todas']]} />
       <div className="relative mb-4">
         <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-        <input className="input pl-10" placeholder="Buscar por placa, cliente ou número" value={term} onChange={e => setTerm(e.target.value)} aria-label="Buscar ordem" />
+        <input className="input pl-10" placeholder="Nome, telefone, placa ou número da ordem" value={term} onChange={e => setTerm(e.target.value)} aria-label="Buscar ordem" />
       </div>
       {list.loading ? <Spinner /> : list.error ? <ErrorBox msg={list.error} retry={list.reload} /> : !list.data?.length
         ? <Empty icon={<ClipboardList />} title="Nenhuma ordem por aqui" text={tab === 'abertas' ? 'Faca um check-in para abrir a primeira ordem de serviço.' : undefined} />
@@ -62,8 +62,8 @@ export function OrderPage() {
           </div>
           {o.client_phone && <a className="btn btn-sm shrink-0" href={waLink(o.client_phone)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> WhatsApp</a>}
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-1 text-center">
-          {[['Check-in', o.checkin_at], ['Início', o.started_at], ['Pronto', o.finished_at], ['Entrega', o.status === 'entregue' ? o.checkout_at : null]].map(([label, at], i) => (
+        <div className="mt-4 grid grid-cols-3 gap-1 text-center">
+          {[['Entrada', o.checkin_at], ['Pronto', o.finished_at], ['Entrega', o.status === 'entregue' ? o.checkout_at : null]].map(([label, at], i) => (
             <div key={label}>
               <div className={cx('mx-auto mb-1.5 h-1.5 rounded-full', at ? 'bg-accent' : 'bg-line', i === 0 && 'rounded-l-full')} />
               <div className="text-xs text-ink-3">{label}</div>
@@ -80,24 +80,20 @@ export function OrderPage() {
       <Section title="Serviços" action={open && <Btn size="sm" onClick={() => setAdding(true)}><Plus size={16} /> Adicionar</Btn>}>
         <div className="card divide-y divide-line">
           {o.items.map((i: any) => {
-            const running = i.started_at && !i.finished_at
             return (
               <div key={i.id} className="flex items-center gap-3 p-3.5">
-                {open && (!i.started_at
-                  ? <button aria-label={`Iniciar ${i.name}`} onClick={() => item(i.id, { action: 'start' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line active:bg-sunken"><Play size={18} /></button>
-                  : running
-                    ? <button aria-label={`Concluir ${i.name}`} onClick={() => item(i.id, { action: 'finish' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-blue text-white"><Check size={20} /></button>
-                    : <button aria-label={`Reabrir ${i.name}`} onClick={() => item(i.id, { action: 'reopen' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ok-soft text-ok"><Check size={20} /></button>)}
+                {open && (!i.finished_at
+                  ? <button aria-label={`Marcar ${i.name} como feito`} title="Marcar como feito" onClick={() => item(i.id, { action: 'finish' })} className="h-11 w-11 shrink-0 cursor-pointer rounded-full border-2 border-ink-3 bg-surface hover:border-ok active:bg-sunken" />
+                  : <button aria-label={`Desmarcar ${i.name}`} title="Feito. Toque para desmarcar." onClick={() => item(i.id, { action: 'reopen' })} className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ok text-surface"><Check size={22} strokeWidth={3} /></button>)}
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{i.name}</div>
                   <div className="text-xs text-ink-3">
-                    {i.finished_at && i.started_at ? `Feito em ${dur(minutesSince(i.started_at, i.finished_at))}${i.done_by_name ? ` por ${i.done_by_name}` : ''}`
-                      : running ? <span className="font-medium text-info">Em andamento há {dur(minutesSince(i.started_at))}</span>
-                      : `Previsto ${dur(i.duration_min)}`}
+                    {i.finished_at ? <span className="font-medium text-ok">Feito{i.started_at ? ` em ${dur(minutesSince(i.started_at, i.finished_at))}` : ''}{i.done_by_name ? ` por ${i.done_by_name}` : ''}</span>
+                      : `A fazer - previsto ${dur(i.duration_min)}`}
                   </div>
                 </div>
                 <div className="font-medium tabular-nums">{money(i.price)}</div>
-                {open && o.items.length > 1 && !i.started_at && <button aria-label={`Remover ${i.name}`} className="btn btn-ghost w-9 px-0" onClick={() => call(() => api(`/orders/${o.id}/items/${i.id}`, { method: 'DELETE' }))}><Trash2 size={16} /></button>}
+                {open && o.items.length > 1 && !i.finished_at && <button aria-label={`Remover ${i.name}`} className="btn btn-ghost w-9 px-0" onClick={() => call(() => api(`/orders/${o.id}/items/${i.id}`, { method: 'DELETE' }))}><Trash2 size={16} /></button>}
               </div>
             )
           })}
@@ -166,9 +162,8 @@ export function OrderPage() {
           </div>
           <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 border-t border-line bg-surface/95 backdrop-blur lg:bottom-0 lg:left-64">
             <div className="mx-auto flex max-w-2xl gap-2 px-4 py-3">
-              {o.status === 'aguardando' && <Btn kind="primary" size="lg" className="flex-1" busy={act.busy} onClick={() => status('em_andamento')}><Play size={18} /> Iniciar serviço</Btn>}
-              {o.status === 'em_andamento' && <Btn kind="primary" size="lg" className="flex-1" busy={act.busy} onClick={() => status('pronto', 'Veículo pronto')}><Check size={18} /> Marcar como pronto</Btn>}
-              <Btn kind={o.status === 'pronto' ? 'accent' : undefined} size="lg" className={o.status === 'pronto' ? 'flex-1' : ''} onClick={() => setCheckout(true)}>{o.status === 'pronto' ? 'Entregar ao cliente' : 'Entregar'}</Btn>
+              {o.status !== 'pronto' && <Btn kind="primary" size="lg" className="flex-1" busy={act.busy} onClick={() => status('pronto', 'Veículo pronto')}><Check size={18} /> Marcar como pronto</Btn>}
+              <Btn kind={o.status === 'pronto' ? 'accent' : undefined} size="lg" className={o.status === 'pronto' ? 'flex-1' : ''} onClick={() => setCheckout(true)}>{o.status === 'pronto' ? 'Entregar ao cliente' : 'Entregar agora'}</Btn>
             </div>
           </div>
           <div className="h-24" />

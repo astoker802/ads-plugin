@@ -135,7 +135,7 @@ function NewAppointment({ day, onClose, onDone }: { day: string; onClose: () => 
             )}
           </>) : (
             <>
-              <div className="relative"><Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input autoFocus className="input pl-10" placeholder="Buscar ou digitar o nome" value={term} onChange={e => setTerm(e.target.value)} /></div>
+              <div className="relative"><Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input autoFocus className="input pl-10" placeholder="Nome, telefone ou placa" value={term} onChange={e => setTerm(e.target.value)} /></div>
               {Boolean(found.data?.length) && (
                 <div className="card mt-2 divide-y divide-line">
                   {found.data!.slice(0, 5).map(c => <button key={c.id} className="flex w-full cursor-pointer justify-between gap-3 p-3 text-left text-sm active:bg-sunken" onClick={() => { setClient(c); setVehicleId(c.vehicles[0]?.id ?? null); if (c.vehicles[0]) setSize(c.vehicles[0].size) }}><span className="font-medium">{c.name}</span><span className="text-ink-3">{phoneBr(c.phone) || plateBr(c.vehicles[0]?.plate)}</span></button>)}

@@ -16,7 +16,7 @@ export function ClientsPage() {
     <Page title="Clientes" actions={<Btn kind="primary" onClick={() => setForm({ name: '', phone: '', plate: '', model: '' })}><Plus size={18} /> <span className="max-sm:sr-only">Novo cliente</span></Btn>}>
       <div className="relative mb-4">
         <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-        <input className="input pl-10" placeholder="Buscar por nome, telefone ou placa" value={term} onChange={e => setTerm(e.target.value)} aria-label="Buscar cliente" />
+        <input className="input pl-10" placeholder="Nome, telefone ou placa" value={term} onChange={e => setTerm(e.target.value)} aria-label="Buscar cliente" />
       </div>
       {list.loading ? <Spinner /> : list.error ? <ErrorBox msg={list.error} retry={list.reload} /> : !list.data?.length
         ? <Empty icon={<Users />} title={q ? 'Nenhum cliente encontrado' : 'Nenhum cliente ainda'} text="Os clientes entram pelo check-in, pelo QR Code ou pelo WhatsApp." />

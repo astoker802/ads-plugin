@@ -89,7 +89,7 @@ api.get('/clients', c => {
   const rows = q.all(
     `SELECT DISTINCT ${clientRow} FROM clients c LEFT JOIN vehicles v ON v.client_id = c.id
      WHERE c.name LIKE ? COLLATE NOCASE OR (? != '' AND c.phone LIKE ?) OR (? != '' AND v.plate LIKE ?) OR v.model LIKE ? COLLATE NOCASE
-     ORDER BY c.name LIMIT 30`, like, digits, `%${digits}%`, plate, `${plate}%`, like)
+     ORDER BY c.name LIMIT 30`, like, digits, `%${digits}%`, plate, `%${plate}%`, like)
   return c.json(clientsWithVehicles(rows))
 })
 /** Cadastros que acabaram de chegar por QR ou WhatsApp, para o atalho do check-in. */
@@ -419,7 +419,12 @@ api.get('/orders', c => {
   if (status === 'abertas') where += ` AND o.status IN ('aguardando', 'em_andamento', 'pronto')`
   else if (status) { where += ' AND o.status = ?'; p.push(status) }
   if (date) { where += ' AND substr(o.checkin_at, 1, 10) = ?'; p.push(date) }
-  if (term) { where += ' AND (c.name LIKE ? COLLATE NOCASE OR v.plate LIKE ? OR o.id = ?)'; p.push(`%${term}%`, `${normPlate(term) || term}%`, Number(term) || -1) }
+  if (term) {
+    // Busca por nome, telefone, placa ou número da ordem
+    const digits = term.replace(/\D/g, '')
+    where += ` AND (c.name LIKE ? COLLATE NOCASE OR v.plate LIKE ? OR v.model LIKE ? COLLATE NOCASE OR (? != '' AND c.phone LIKE ?) OR o.id = ?)`
+    p.push(`%${term}%`, `%${normPlate(term) || term}%`, `%${term}%`, digits.length >= 4 ? digits : '', `%${digits}%`, Number(term) || -1)
+  }
   const rows = q.all(
     `SELECT o.id, o.status, o.size, o.checkin_at, o.started_at, o.finished_at, o.checkout_at, o.total, o.assigned_to,
        c.name AS client_name, v.plate, v.model, ua.name AS assigned_name,
@@ -437,8 +442,9 @@ api.post('/orders', async c => {
   if (!serviceIds.length && !extras.length) bad('Escolha pelo menos um serviço.')
   const orderId = tx(() => {
     const oid = Number(q.run(
-      'INSERT INTO orders (token, client_id, vehicle_id, size, checkin_at, checkin_by, assigned_to, notes, appointment_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      token(), num(b.client_id), b.vehicle_id ? num(b.vehicle_id) : null, size(b.size), nowIso(), me.id, b.assigned_to ? num(b.assigned_to) : null, str(b.notes), b.appointment_id ? num(b.appointment_id) : null).lastInsertRowid)
+      // O check-in é feito quando o serviço começa: a ordem já nasce em andamento
+      `INSERT INTO orders (token, client_id, vehicle_id, size, status, checkin_at, started_at, checkin_by, assigned_to, notes, appointment_id) VALUES (?, ?, ?, ?, 'em_andamento', ?, ?, ?, ?, ?, ?)`,
+      token(), num(b.client_id), b.vehicle_id ? num(b.vehicle_id) : null, size(b.size), nowIso(), nowIso(), me.id, b.assigned_to ? num(b.assigned_to) : me.id, str(b.notes), b.appointment_id ? num(b.appointment_id) : null).lastInsertRowid)
     addItems(oid, size(b.size), serviceIds, extras, allowedOverrides(c, b.price_overrides, serviceIds))
     addPhotos(oid, b.photos)
     if (b.vehicle_id) q.run('UPDATE vehicles SET size = ? WHERE id = ?', size(b.size), num(b.vehicle_id))
@@ -480,7 +486,10 @@ api.put('/orders/:id/items/:item', async c => {
       q.run(`UPDATE orders SET status = 'em_andamento', started_at = COALESCE(started_at, ?), assigned_to = COALESCE(assigned_to, ?) WHERE id = ?`, nowIso(), me.id, oid)
     }
     if (b.action === 'finish' && !it.finished_at) {
-      q.run('UPDATE order_items SET started_at = COALESCE(started_at, ?), finished_at = ?, done_by = COALESCE(done_by, ?) WHERE id = ?', nowIso(), nowIso(), me.id, iid)
+      // Tempo da tarefa: conta desde a tarefa anterior concluída (ou desde o início da ordem)
+      const prev = q.get<{ t: string | null }>('SELECT MAX(finished_at) AS t FROM order_items WHERE order_id = ? AND id <> ? AND finished_at IS NOT NULL', oid, iid)?.t
+      const o = q.get<any>('SELECT started_at, checkin_at FROM orders WHERE id = ?', oid)
+      q.run('UPDATE order_items SET started_at = ?, finished_at = ?, done_by = ? WHERE id = ?', prev || o.started_at || o.checkin_at, nowIso(), me.id, iid)
       q.run(`UPDATE orders SET started_at = COALESCE(started_at, ?) WHERE id = ?`, nowIso(), oid)
       if (!q.get('SELECT 1 FROM order_items WHERE order_id = ? AND finished_at IS NULL', oid)) q.run(`UPDATE orders SET status = 'pronto', finished_at = ? WHERE id = ?`, nowIso(), oid)
       else q.run(`UPDATE orders SET status = 'em_andamento' WHERE id = ?`, oid)

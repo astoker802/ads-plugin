@@ -49,7 +49,7 @@ export default function Checkin() {
         if (ag) {
           const a = await api(`/appointments/${ag}`)
           setAppointmentId(a.id); setPicked(a.service_ids); setSize(a.size)
-          if (a.client_id) { const c = await api<Client>(`/clients/${a.client_id}`); chooseClient(c, c.vehicles.find(v => v.id === a.vehicle_id)); setSize(a.size) }
+          if (a.client_id) { const c = await api<Client>(`/clients/${a.client_id}`); const veh = c.vehicles.find(v => v.id === a.vehicle_id); chooseClient(c, veh); setSize(a.size); if (veh && a.service_ids.length) setStep(3) /* tudo veio do agendamento: direto para fotos e conferência */ }
         } else if (cl) chooseClient(await api<Client>(`/clients/${cl}`))
       } catch { /* segue o fluxo normal */ }
     })()
@@ -206,7 +206,7 @@ function ClientStep({ onPick, current }: { onPick: (c: Client, v?: Vehicle | nul
     <div>
       <div className="relative mb-4">
         <Search size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-3" />
-        <input autoFocus className="input min-h-14 pl-12 text-lg" placeholder="Placa, nome ou telefone" value={term} onChange={e => setTerm(e.target.value)} enterKeyHint="search" aria-label="Buscar cliente" />
+        <input autoFocus className="input min-h-14 pl-12 text-lg" placeholder="Nome, telefone ou placa" value={term} onChange={e => setTerm(e.target.value)} enterKeyHint="search" aria-label="Buscar cliente" />
       </div>
       {searching && (results.loading ? <Spinner /> : (
         <div className="space-y-2.5">

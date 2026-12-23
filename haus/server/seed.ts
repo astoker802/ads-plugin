@@ -75,19 +75,19 @@ tx(() => {
     }
   }
   // Veículos no pátio agora: um aguardando, um em andamento e um pronto para entrega
-  const openNow: [number, string[], 'aguardando' | 'em_andamento' | 'pronto', number][] = [[1, ['Lavagem completa', 'Enceramento'], 'em_andamento', 55], [3, ['Polimento técnico'], 'aguardando', 12], [4, ['Lavagem simples'], 'pronto', 70]]
+  const openNow: [number, string[], 'aguardando' | 'em_andamento' | 'pronto', number][] = [[1, ['Lavagem completa', 'Enceramento'], 'em_andamento', 55], [3, ['Polimento técnico'], 'em_andamento', 12], [4, ['Lavagem simples'], 'pronto', 70]]
   for (const [ci, names, status, ago] of openNow) {
     const c = clients[ci], who = pick(team), checkin = Date.now() - ago * 60e3
     const oid = ins('INSERT INTO orders (token, client_id, vehicle_id, size, checkin_at, checkin_by, assigned_to, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', token(), c.cid, c.vid, c.size, new Date(checkin).toISOString(), gerente, who, status)
     let sub = 0
     names.forEach((name, i) => {
       const s = svc(name), price = c.size === 'G' ? s.price_g : c.size === 'M' ? s.price_m : s.price_p
-      const started = status !== 'aguardando' && (status === 'pronto' || i === 0) ? new Date(checkin + 8 * 60e3).toISOString() : null
+      const started = status === 'pronto' ? new Date(checkin).toISOString() : null
       const finished = status === 'pronto' ? new Date(Date.now() - 6 * 60e3).toISOString() : null
       ins('INSERT INTO order_items (order_id, service_id, name, price, duration_min, started_at, finished_at, done_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', oid, s.id, name, price, Math.round(s.duration_min * factor[c.size]), started, finished, started ? who : null)
       sub += price
     })
-    q.run('UPDATE orders SET subtotal = ?, total = ?, started_at = ?, finished_at = ? WHERE id = ?', sub, sub, status === 'aguardando' ? null : new Date(checkin + 8 * 60e3).toISOString(), status === 'pronto' ? new Date(Date.now() - 6 * 60e3).toISOString() : null, oid)
+    q.run('UPDATE orders SET subtotal = ?, total = ?, started_at = ?, finished_at = ? WHERE id = ?', sub, sub, new Date(checkin).toISOString(), status === 'pronto' ? new Date(Date.now() - 6 * 60e3).toISOString() : null, oid)
   }
 
   // Contagem mostra que o shampoo sai mais do que a ficha preve

@@ -41,17 +41,23 @@ As regras são aplicadas no servidor; a interface apenas esconde o que o perfil 
 ## 3. Escopo funcional
 
 ### 3.1 Check-in (recebimento)
-1. **Cliente**: busca única por placa, nome ou telefone. Sem cadastro, o atalho "Cadastrar novo cliente" já vem
+1. **Cliente**: busca única por nome, telefone ou placa (inteira ou parte, com ou sem traço). Sem cadastro, o atalho "Cadastrar novo cliente" já vem
    preenchido com o que foi digitado. Atalhos: conversas recentes do WhatsApp e cadastro por QR Code (o cliente
    aponta a câmera, preenche nome, telefone e placa, e o cadastro aparece sozinho na tela do atendente).
 2. **Veículo e porte**: veículo é opcional; o porte (P, M, G) ajusta preço, tempo e consumo.
 3. **Serviços**: seleção por toque, com preço do porte, tempo previsto e itens avulsos. Total sempre visível.
 4. **Fotos e conferência**: fotos do "antes", avarias com descrição sugerida por IA (editável), observações,
-   responsável e resumo. Confirmar abre a ordem de serviço e inicia a contagem do tempo.
+   responsável e resumo. Confirmar abre a ordem de serviço já **em andamento**: o check-in é feito na hora em que
+   o serviço começa, então não existe etapa de espera nem botão de iniciar.
+
+Quem vem de um **agendamento** entra com cliente, veículo, porte e serviços preenchidos e cai direto na etapa de
+fotos e conferência (dá para voltar e ajustar). Quem chega **sem agendar** é atendido na hora pelo mesmo fluxo.
 
 ### 3.2 Ordem de serviço
-- Linha do tempo: check-in, início, pronto, entrega. Cronômetro do pátio com alerta quando passa do previsto.
-- Cada serviço tem início e conclusão próprios, registrando quem fez e em quanto tempo.
+- Três marcos: entrada, pronto, entrega. Cronômetro do pátio com alerta quando passa do previsto.
+- Os serviços são uma lista de tarefas: um toque marca como feito (e outro desmarca), registrando quem fez e em
+  quanto tempo. Com tudo marcado, a ordem fica pronta sozinha. Também dá para entregar direto.
+- A busca de ordens aceita nome, telefone, placa ou número da ordem.
 - Serviços adicionais podem ser incluídos durante o atendimento; a conta é recalculada.
 
 ### 3.3 Entrega (checkout)
