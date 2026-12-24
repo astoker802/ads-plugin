@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+/* Identidade HAUS DETAIL: preto, grafite, laranja e azul de automobilismo; a fonte Goldman aparece só na logo; títulos e texto usam a fonte do sistema.
+   Tema claro aqui; o escuro troca os mesmos tokens logo abaixo. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-logo: 'Goldman', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: #f2f2f4;
+  --color-surface: #ffffff;
+  --color-sunken: #e9e9ed;
+  --color-line: #dbdbe1;
+  --color-ink: #0a0a0c;
+  --color-ink-2: #44444e;
+  --color-ink-3: #5f5f6b;
+  --color-on-ink: #ffffff;
+  --color-accent: #ff6a1a;
+  --color-on-accent: #160700;
+  --color-accent-ink: #b5420a;
+  --color-accent-soft: #ffe8da;
+  --color-blue: #2b74ff;
+  --color-info: #1f5ad6;
+  --color-info-soft: #e2ebff;
+  --color-ok: #14703f;
+  --color-ok-soft: #ddf2e5;
+  --color-warn: #875600;
+  --color-warn-soft: #faeccb;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe3e0;
+  --color-scrim: #000000;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9rem;
+  --radius-lg: 7px;
+  --radius-xl: 9px;
+  --radius-2xl: 11px;
+  --radius-3xl: 16px;
+}
+/* Letras grandes por padrão; o tamanho pode ser aumentado em Ajustes e acompanha a preferência do navegador. */
+html { color-scheme: light; font-size: 106.25%; }
+@media (min-width: 640px) { html { font-size: 112.5%; } }
+html[data-text='grande'] { font-size: 118.75%; }
+html[data-text='maior'] { font-size: 131.25%; }
+@media (min-width: 640px) { html[data-text='grande'] { font-size: 125%; } html[data-text='maior'] { font-size: 137.5%; } }
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0a0a0c;
+  --color-surface: #131317;
+  --color-sunken: #1d1d23;
+  --color-line: #2a2a32;
+  --color-ink: #f4f4f6;
+  --color-ink-2: #c3c3cc;
+  --color-ink-3: #a0a0ac;
+  --color-on-ink: #0a0a0c;
+  --color-accent-ink: #ff8d50;
+  --color-accent-soft: #37190a;
+  --color-info: #86adff;
+  --color-info-soft: #13244a;
+  --color-ok: #52d19a;
+  --color-ok-soft: #0e2c20;
+  --color-warn: #f0b94f;
+  --color-warn-soft: #30240a;
+  --color-danger: #ff8a7e;
+  --color-danger-soft: #391512;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-ink antialiased; font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+@layer base { * { @apply border-line; } }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+button, a, summary { touch-action: manipulation; }
+.display { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+
+/* Marca: três barras inclinadas (laranja, azul, tinta) + HAUS DETAIL */
+.bars { display: inline-flex; gap: 0.14em; transform: skewX(-20deg); height: 1em; flex: none; }
+.bars i { display: block; height: 100%; background: var(--color-accent); width: 0.42em; }
+.bars i:nth-child(2) { width: 0.25em; background: var(--color-blue); }
+.bars i:nth-child(3) { width: 0.13em; background: var(--color-ink); }
+.logo { display: inline-flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.logo b { font-family: var(--font-logo); font-style: italic; font-weight: 700; font-size: 1.05em; line-height: 1; }
+.logo small { font-size: 0.48em; font-weight: 600; letter-spacing: 0.2em; color: var(--color-ink-3); }
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-base font-semibold text-ink transition-colors select-none hover:bg-sunken active:bg-sunken disabled:cursor-not-allowed disabled:opacity-45; }
+  .btn-primary { @apply border-ink bg-ink text-on-ink hover:bg-ink-2 active:bg-ink-2; }
+  .btn-accent { @apply border-accent bg-accent text-on-accent hover:bg-accent hover:brightness-110 active:bg-accent; }
+  .btn-ghost { @apply border-transparent bg-transparent; }
+  .btn-danger { @apply border-danger-soft bg-danger-soft text-danger hover:bg-danger-soft; }
+  .btn-sm { @apply min-h-9 rounded-lg px-3 text-sm; }
+  .btn-lg { @apply min-h-13 px-6 text-base; }
+  .input { @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 disabled:text-ink-3; }
+  .input:focus, .input:focus-within { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+  textarea.input { @apply py-2.5 leading-snug; }
+  .card { @apply rounded-2xl border border-line bg-surface; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink-2; }
+  .chip { @apply inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink-2 select-none; }
+  .chip-on { @apply border-ink bg-ink text-on-ink; }
+  .th { @apply px-3 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-ink-3 uppercase; }
+  .td { @apply border-t border-line px-3 py-3 text-sm; }
+  .num { @apply text-right tabular-nums; }
+  .plate { @apply inline-flex items-center rounded-md border border-ink-3/50 bg-sunken px-1.5 py-0.5 text-sm leading-none font-bold tracking-wider whitespace-nowrap text-ink tabular-nums; }
+
+  /* Formulário em linha: rótulo à esquerda, campo à direita, uma linha por campo */
+  .form { @apply grid gap-px overflow-hidden rounded-2xl border border-line bg-line; }
+  .form > *, .form > .contents > * { @apply bg-surface; }
+  .form-flat { @apply rounded-none border-x-0 border-b-0; }
+  .field { @apply grid min-h-13 items-center gap-x-3 px-4; grid-template-columns: minmax(6.5rem, 36%) minmax(0, 1fr); }
+  .field:focus-within { box-shadow: inset 3px 0 0 var(--color-accent); }
+  .field:has(textarea), .field-top { align-items: start; }
+  .field:has(textarea) .field-label, .field-top .field-label { padding-top: 0.95rem; }
+  .field-label { @apply py-2 text-[0.95rem] leading-tight font-medium text-ink-2; }
+  .field-label em { @apply block text-sm font-normal text-ink-3 not-italic; }
+  .field-body { @apply min-w-0 py-1; }
+  .field-hint { @apply block pb-1.5 text-sm text-ink-3; }
+  .field .input { min-height: 2.5rem; border-radius: 0; border-color: transparent; background: transparent; padding-inline: 0; }
+  .field .input:focus, .field .input:focus-within { border-color: transparent; box-shadow: none; }
+  .field textarea.input { padding-block: 0.6rem; resize: vertical; }
+  .field select.input { cursor: pointer; }
+}
+@media (min-width: 640px) { .field { grid-template-columns: 11rem minmax(0, 1fr); } }
+
+.safe-b { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.safe-t { padding-top: env(safe-area-inset-top); }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet { animation: sheet-up 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+@media print {
+  .no-print { display: none !important; }
+  html, html[data-theme='dark'] { color-scheme: light; --color-bg: #fff; --color-surface: #fff; --color-sunken: #f0f0f2; --color-line: #d5d5dc; --color-ink: #0a0a0c; --color-ink-2: #44444e; --color-ink-3: #6e6e7a; --color-ok: #14703f; --color-ok-soft: #ddf2e5; --color-info: #1f5ad6; --color-info-soft: #e2ebff; --color-warn: #875600; --color-warn-soft: #faeccb; --color-danger: #b3261e; --color-danger-soft: #fbe3e0; }
+}

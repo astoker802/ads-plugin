@@ -1,0 +1,8 @@
+# Netlify publica a DEMONSTRAÇÃO: site estático em que o servidor roda no navegador, com dados de exemplo.
+# O sistema real (banco de dados, fotos, login, WhatsApp) precisa de um servidor Node: veja "Colocar no ar" no README.
+[build]
+  command = "npm run build:demo"
+  publish = "dist-demo"
+
+[build.environment]
+  NODE_VERSION = "22"
